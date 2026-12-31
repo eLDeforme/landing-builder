@@ -1,0 +1,54 @@
+# Publica el editor en el servidor cuando cambia algo que lo afecta en main.
+# Espera la aprobación del entorno «produccion» (Settings → Environments), donde también están los datos del servidor.
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'server/**'
+      - 'runtime/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'scripts/publicar.sh'
+      - '.github/workflows/publicar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una publicación a la vez, sin cortar la que está en curso.
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Preparar el acceso SSH
+        env:
+          CLAVE: ${{ secrets.LB_CLAVE_SSH }}
+          HOST_CONOCIDO: ${{ secrets.LB_HOST_CONOCIDO }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$CLAVE" > ~/.ssh/publicar; printf '%s\n' "$HOST_CONOCIDO" > ~/.ssh/known_hosts)
+      - name: Respaldar y publicar
+        env:
+          LB_SERVIDOR: ${{ secrets.LB_SERVIDOR }}
+          LB_URL: ${{ secrets.LB_URL }}
+        run: LB_CLAVE="$HOME/.ssh/publicar" scripts/publicar.sh

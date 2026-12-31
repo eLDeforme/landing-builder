@@ -15,6 +15,7 @@ CLAVE=${LB_CLAVE:-$HOME/.ssh/id_ed25519}
 URL=${LB_URL:?Falta LB_URL (https://…/landing-builder/). Defínelo en .env.publicar}
 WEB=public_html/landing-builder
 PRIV=landing_builder_private
+RESP=landing_builder_respaldos
 SSH=(ssh -i "$CLAVE" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10)
 # Sin entrada propia, ssh consumiría lo que se escribe para las preguntas del script.
 remoto() { "${SSH[@]}" "$SERVIDOR" "$@" < /dev/null; }
@@ -28,7 +29,8 @@ administrador() {
 if [[ ${1:-} == --acceso ]]; then administrador; exit; fi
 if [[ ${1:-} == --volver ]]; then
   remoto "set -e; test -d $PRIV/anterior/web; rm -rf $PRIV/retirada; mv $WEB $PRIV/retirada; mv $PRIV/anterior/web $WEB
-    if [ -d $PRIV/anterior/editor ]; then rm -rf $PRIV/editor; mv $PRIV/anterior/editor $PRIV/editor; fi"
+    if [ -d $PRIV/anterior/editor ]; then rm -rf $PRIV/editor; mv $PRIV/anterior/editor $PRIV/editor; fi
+    if [ -d $PRIV/anterior/privado ]; then cp -r $PRIV/anterior/privado/. $PRIV/; fi"
   echo "Versión anterior restaurada en $URL"; exit
 fi
 
@@ -41,12 +43,23 @@ cp public/brand.svg "$paquete/$PRIV/estaticos/"
 cp node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2 "$paquete/$PRIV/estaticos/dm.woff2"
 cp -r server/public "$paquete/web"
 
+# Respaldo fechado de lo publicado, con cuentas y correo. Se conservan los cinco últimos.
+remoto "set -e; umask 077; mkdir -p $RESP
+  if [ -d $PRIV ] && [ -d $WEB ]; then
+    tar -czf $RESP/$(date -u +%Y%m%d-%H%M%S).tar.gz --exclude=$PRIV/anterior --exclude=$PRIV/nueva --exclude=$PRIV/retirada $WEB $PRIV
+    ls -1 $RESP/*.tar.gz | sort -r | tail -n +6 | xargs -r rm --
+  fi"
+
 # Todo se sube a una carpeta provisoria y se cambia al final, para no dejar una versión a medias.
 remoto "rm -rf $PRIV/nueva && mkdir -p -m 700 $PRIV/nueva"
 tar -C "$paquete" -cf - . | "${SSH[@]}" "$SERVIDOR" "tar -C $PRIV/nueva --no-same-permissions -xf -"
 faltan=$(remoto "set -e; cd ~; N=$PRIV/nueva
   rm -rf $PRIV/anterior; mkdir -m 700 $PRIV/anterior
   if [ -d $PRIV/editor ]; then mv $PRIV/editor $PRIV/anterior/editor; fi
+  mkdir $PRIV/anterior/privado
+  for f in .htaccess PHPMailer consola.php estaticos mailer.php nucleo.php web.php; do
+    if [ -e $PRIV/\$f ]; then cp -r $PRIV/\$f $PRIV/anterior/privado/; fi
+  done
   cp -r \$N/$PRIV/. $PRIV/; chmod 700 $PRIV
   php $PRIV/consola.php preparar '$URL'
   if [ -d $WEB ]; then mv $WEB $PRIV/anterior/web; fi
@@ -57,4 +70,6 @@ if [[ $codigo != 200 ]]; then
   "$0" --volver; exit 1
 fi
 echo "Publicado en $URL"
-if [[ $faltan == 0 ]]; then administrador; fi
+if [[ $faltan == 0 ]]; then
+  if [[ -t 0 ]]; then administrador; else echo 'Falta el administrador: ejecuta scripts/publicar.sh --acceso en tu equipo.'; fi
+fi
