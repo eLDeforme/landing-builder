@@ -27,5 +27,3 @@ Las pruebas automáticas ayudan a revisar, pero no aprueban nada: cada cambio lo
 ## Licencia de los aportes
 
 Al enviar un aporte confirmas que puedes compartirlo y aceptas que se distribuya bajo la [licencia del proyecto](LICENSE.md), que solo permite usos no comerciales.
-
-Conservas los derechos sobre tu aporte. Además, autorizas a eLDeforme, titular del proyecto, a usarlo, modificarlo, distribuirlo y licenciarlo con cualquier fin, incluido el comercial, de forma gratuita, mundial, no exclusiva e irrevocable.
