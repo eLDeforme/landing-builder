@@ -1,0 +1,23 @@
+#!/bin/sh
+# Keep the private library search path limited to the programs in this bundle.
+set -eu
+unset CDPATH LD_LIBRARY_PATH GTK_MODULES GIO_EXTRA_MODULES
+cd -P -- "${0%/*}"
+export APPDIR="$PWD"
+export XDG_DATA_DIRS="$APPDIR/share"
+export GSETTINGS_SCHEMA_DIR="$APPDIR/share/glib-2.0/schemas"
+export GSETTINGS_BACKEND=memory
+export GIO_MODULE_DIR="$APPDIR/lib/gio/modules"
+export GDK_PIXBUF_MODULE_FILE="$APPDIR/share/pixbuf.cache"
+export GTK_PATH="$APPDIR/lib/gtk-3.0"
+export GTK_THEME=Adwaita
+export XKB_CONFIG_ROOT="$APPDIR/share/X11/xkb"
+export FONTCONFIG_FILE="$APPDIR/share/landing-fonts.conf"
+export GST_PLUGIN_SYSTEM_PATH_1_0='' GST_PLUGIN_PATH_1_0=''
+export WEBKIT_INJECTED_BUNDLE_PATH="$APPDIR/lib/injected-bundle"
+export LIBGL_ALWAYS_SOFTWARE=1 LIBGL_DRIVERS_PATH="$APPDIR/lib/dri"
+export __EGL_VENDOR_LIBRARY_FILENAMES="$APPDIR/share/glvnd/egl_vendor.d/50_mesa.json"
+export LOCPATH="$APPDIR/share/locale" LC_ALL=C.UTF-8 LANGUAGE=es
+export WEBKIT_DISABLE_DMABUF_RENDERER=1
+exec ./libc/ld-linux-x86-64.so.2 --inhibit-cache --library-path "$APPDIR/libc:$APPDIR/lib" \
+     "$APPDIR/bin/landing-builder" "$@"

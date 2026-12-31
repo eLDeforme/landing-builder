@@ -1,0 +1,19 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.landing
+*.zip
+# Base que necesita scripts/windows/package.py para armar el portable (6,6 MB).
+!entrega/Landing-Builder-Windows-x64.zip
+__pycache__/
+# Los paquetes grandes quedan solo en local: GitHub rechaza archivos de más de 100 MB.
+*.AppImage
+entrega/Landing-Builder-Linux
+*.deb
+.env*
+src-tauri/target/
+src-tauri/gen/
+# Registro interno de trabajo: contiene datos de servidores propios.
+avances.md
+.vscode/

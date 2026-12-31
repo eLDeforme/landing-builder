@@ -1,0 +1,11 @@
+# Landing Builder con usuarios. Todo pasa por index.php; el editor vive fuera de la carpeta pública.
+# Al tener reglas propias, esta carpeta no hereda las reescrituras ni la caché de WordPress.
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
+</IfModule>

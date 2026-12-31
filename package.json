@@ -1,0 +1,45 @@
+{
+  "name": "landing-builder",
+  "version": "0.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "portable": "node scripts/portable.mjs",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "playwright test",
+    "test:portable": "npm run portable && playwright test --config=playwright.portable.config.ts",
+    "format": "prettier --write src scripts tests/editor.spec.ts tests/php/browser.mjs *.config.ts",
+    "format:check": "prettier --check src scripts tests/editor.spec.ts tests/php/browser.mjs *.config.ts"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/source-serif-4": "^5.2.0",
+    "@tauri-apps/api": "^2.8.0",
+    "@tauri-apps/plugin-dialog": "^2.3.0",
+    "@tauri-apps/plugin-fs": "^2.4.0",
+    "fflate": "^0.8.2",
+    "idb-keyval": "^6.2.2",
+    "lucide-react": "^0.555.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@tauri-apps/cli": "^2.8.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "prettier": "^3.9.8",
+    "typescript": "^5.9.0",
+    "vite": "^7.3.0"
+  }
+}

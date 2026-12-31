@@ -1,0 +1,22 @@
+# Fotografías de la plantilla de ejemplo
+
+Las imágenes de esta plantilla ilustran un alojamiento ficticio. Las generó la herramienta integrada `image_gen` y se convirtieron a WebP para su uso local. Antes de publicar la página de un alojamiento real, sustituye las cuatro imágenes por fotografías autorizadas del negocio.
+
+## Instrucciones de generación originales
+
+### `src/assets/patagonia.webp`
+
+A premium editorial travel photograph for a Patagonian cabin retreat, wide 16:9 cinematic landscape, southern Chile. Incredible rugged Torres del Paine iconic peaks dominating the right middle ground illuminated by golden peach alpenglow at sunset and streaks of clouds, luminous deep turquoise lake leading through forested foothills, dark silhouetted green evergreen trees framing far left and bottom. One beautiful modern small A-frame timber and charcoal cabin with warm lights nestled on the right lower third next to lake, clearly readable cabin in foreground. Sky blue teal and soft peach highlights, dramatic photography, deep rich contrast, natural not surreal. Leave left half visually calm and darker so white copy will be legible over it. It is a full bleed background photo only, no text, UI, graphics, watermarks, logos or people. Leave a little space at top above peaks and bottom below cabin for responsive cropping.
+
+### `src/assets/bosque.webp`
+
+A single high-end editorial architecture and travel photograph in southern Chile in landscape orientation, 3:2 horizontal. An inviting small A-frame cabin on the edge of a forest clearing. Triangular charcoal standing-seam roof, recessed natural timber porch, full-height triangular window glowing warmly, small wooden steps down to native ferns and grasses. Clear front three-quarter view from just across the clearing. Rich natural green summer forest enveloping the house, dappled warm low sunlight filtering through trees from the side during late afternoon. Beautiful vibrant green and ochre color contrast. For the homepage of a boutique Patagonian retreat. A beautiful natural photograph, sharp, detailed natural materials and realistic lighting, clean premium art direction. Compose for generous space around the central subject so the shot can be responsively cropped at top and bottom. Full bleed image only, no border, no text, no UI, no graphics, no watermarks, no logos and no people.
+
+### `src/assets/lago.webp`
+
+A single high-end editorial architecture and travel photograph in southern Chile in landscape orientation, 3:2 horizontal. An intimate interior looking outward from a minimalist lakeside cabin. Natural honey-colored timber ceiling, luxurious white linen bed casually dressed with a terracotta wool throw in the left foreground and a wooden bedside table with a warm reading lamp. A single enormous floor-to-ceiling window in the center and right frames a spectacular, unfettered view over a vivid turquoise glacial lake nestled between distant snow-capped Patagonian mountains. Late afternoon light from the lake reflects onto the wood paneling and bed linens. For the homepage of a boutique Patagonian retreat. A beautiful natural photograph, sharp, detailed natural materials and realistic lighting, clean premium art direction. Compose for generous space around the central subject so the shot can be responsively cropped at top and bottom. Full bleed image only, no border, no text, no UI, no graphics, no watermarks, no logos and no people.
+
+### `src/assets/montana.webp`
+
+A single high-end editorial architecture and travel photograph in southern Chile in landscape orientation, 3:2 horizontal. Exterior view of an upscale modern low horizontal cabin on a sloping hillside with open views of the rugged, snow-capped granite peaks of Chilean Patagonia. Blackened timber cladding, gently sloping charcoal metal roof, large glowing glass windows and a wraparound timber terrace above tussock grasses. Chalet occupies center and right of image, spacious sunny alpine valley and ridge with iconic rugged peaks behind the cabin. Unobstructed views, beautiful clear light and long grass at golden hour, natural blues, forest greens and warm gold. For the homepage of a boutique Patagonian retreat. A beautiful natural photograph, sharp, detailed natural materials and realistic lighting, clean premium art direction. Compose for generous space around the central subject so the shot can be responsively cropped at top and bottom. Full bleed image only, no border, no text, no UI, no graphics, no watermarks, no logos and no people.
+
