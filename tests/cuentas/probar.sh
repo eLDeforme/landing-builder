@@ -49,4 +49,8 @@ WEB=$WEB MAIL=$MAIL ENLACE=$ENLACE CAPTURAS=${CAPTURAS:-} node tests/cuentas/flu
 scripts/publicar.sh < /dev/null > "$T/salida2" 2>&1 || { cat "$T/salida2"; exit 1; }
 if grep -q 'clave?c=' "$T/salida2"; then echo 'FALLO: pidió otro administrador'; exit 1; fi
 echo 'ok  republicar conserva las cuentas'
+# La biblioteca pesa decenas de MB: no debe subirse de nuevo ni entrar en los respaldos.
+if grep -q 'Fuentes listas' "$T/salida2"; then echo 'FALLO: volvió a subir las fuentes'; exit 1; fi
+if docker exec -u 3000 "$N-web" sh -c 'cd /var/www/vhosts/root.test && for f in landing_builder_respaldos/*.tar.gz; do tar -tzf "$f"; done | grep -q landing_builder_private/fuentes/'; then echo 'FALLO: las fuentes entraron al respaldo'; exit 1; fi
+echo 'ok  la biblioteca de fuentes se sube una sola vez'
 scripts/publicar.sh --volver >/dev/null; curl -s $LB_CURL "${LB_URL}entrar" | grep -q 'Entrar' && echo 'ok  restaurar la versión anterior'

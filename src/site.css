@@ -13,9 +13,13 @@ legend {
 }
 body {
   font:
-    16px/1.5 DM,
-    system-ui,
+    16px/1.5 system-ui,
     sans-serif;
+}
+#site {
+  font-family: var(--body);
+  /* Una fuente sin negrita se ve con su grosor original, no engrosada por el navegador. */
+  font-synthesis-weight: none;
 }
 html {
   scroll-behavior: smooth;
@@ -134,10 +138,7 @@ picture {
 }
 .header nav a,
 .header .action {
-  font:
-    550 clamp(12px, 1.36vw, 17px)/1.4 DM,
-    Arial,
-    sans-serif;
+  font: 550 clamp(12px, 1.36vw, 17px)/1.4 var(--body);
 }
 .header nav a:hover,
 .footer a:hover {

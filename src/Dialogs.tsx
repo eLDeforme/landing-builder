@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Icon, Select, Text } from './controls'
+export { Modal } from './controls'
 import { businessProject, project, slug, templates, uid, type Project, type Patch } from './model'
 import {
   backupAll,
@@ -29,37 +30,6 @@ import {
 import { saveFile } from './desktop'
 import { check, exportSite, SessionError } from './export'
 
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
-      <div className="dialog-body stack">
-        <div className="line spread">
-          <h2>{title}</h2>
-          <Icon title="Cerrar" onClick={close}>
-            <X />
-          </Icon>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
-}
 export function Projects({
   p,
   patch,

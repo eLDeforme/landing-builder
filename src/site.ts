@@ -2,10 +2,8 @@ import { foreground, secureUrl, type Field, type Project, type Section } from '.
 import { widgetsHTML } from './widgets'
 import mainCss from './site.css?raw'
 import widgetCss from './widgets.css?raw'
-import sans from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
-import serif from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url'
+import { fuente, reglas, usadas } from './fuentes'
 
-export const fonts = { sans, serif }
 export const photos = import.meta.glob('./assets/*.webp', {
   eager: true,
   query: '?url',
@@ -28,12 +26,10 @@ const arrow =
 const pin =
   '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>'
 
-export function styleSheet(preview: boolean) {
-  const path = (key: 'sans' | 'serif') => (preview ? fonts[key] : './' + key + '.woff2')
-  return `@font-face{font-family:DM;src:url("${path('sans')}") format("woff2");font-weight:100 1000;font-display:swap}
-  @font-face{font-family:Source;src:url("${path('serif')}") format("woff2");font-weight:200 900;font-display:swap}
-  ${mainCss}\n${widgetCss}`
-}
+export const siteCss = `${mainCss}\n${widgetCss}`
+/** Solo las fuentes que usa el proyecto. En la vista previa salen del editor; al publicar, de assets/. */
+export const fontCss = (p: Project, preview: boolean) =>
+  reglas(usadas(p.design), (c) => (preview ? c.url : './' + c.archivo))
 
 function fieldHTML(f: Field) {
   const label = e(f.label) + (f.required ? ' *' : '')
@@ -94,13 +90,7 @@ export function bodyHTML(p: Project, asset: (src: string) => string = resolvePho
     visible[1]?.kind === 'hero' &&
     ['impact', 'conversion'].includes(p.template)
   const brand = `<div class="brand">${c.logo ? `<img src="${e(asset(c.logo))}" alt="${e(c.name)}">` : (c.symbol ? mountain : '') + e(c.name)}</div>`
-  const hfont = {
-    serif: 'Source,Georgia,serif',
-    sans: 'DM,Arial,sans-serif',
-    classic: 'Georgia,serif',
-    mono: 'monospace',
-  }[d.heading]
-  const vars = `--primary:${d.primary};--on-primary:${foreground(d.primary)};--bg:${d.background};--ink:${d.text};--accent:${d.accent};--on-accent:${foreground(d.accent)};--radius:${d.radius}px;--heading:${hfont};--scale:${d.titleScale / 100};--veil:${d.overlay / 100}`
+  const vars = `--primary:${d.primary};--on-primary:${foreground(d.primary)};--bg:${d.background};--ink:${d.text};--accent:${d.accent};--on-accent:${foreground(d.accent)};--radius:${d.radius}px;--heading:${fuente(d.heading).css};--body:${fuente(d.body).css};--scale:${d.titleScale / 100};--veil:${d.overlay / 100}`
   function block(s: Section) {
     const target = visible.find((x) => x.id === s.link || x.kind === s.link)
     const dest = secureUrl(s.link) || (target ? '#' + target.id : '')
