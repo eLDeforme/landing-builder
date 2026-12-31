@@ -28,9 +28,9 @@ export async function removeProject(id: string) {
   await del(key(id))
   await del('info/' + id)
 }
-/** Vacía este navegador. Solo toca las claves del editor. */
+/** Vacía este navegador. Solo toca las claves del editor y de su complemento premium. */
 export async function removeAll() {
-  const own = (await keys<string>()).filter((k) => k === active || /^(lb|info)\//.test(k))
+  const own = (await keys<string>()).filter((k) => k === active || /^(lb|info|premium)\//.test(k))
   await delMany(own)
 }
 /** Un ZIP con un .landing por proyecto, para guardarlos antes de borrar todo. */

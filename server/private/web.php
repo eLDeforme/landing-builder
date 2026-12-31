@@ -223,11 +223,20 @@ if ($envio && !hash_equals($yo['csrf'], dato('csrf'))) {
 }
 $csrf = '<input type="hidden" name="csrf" value="' . $yo['csrf'] . '">';
 
+// Complemento opcional y privado del servidor: no está en este repositorio y publicar.sh no lo modifica.
+// Atiende sus propias rutas y define $premium cuando la persona puede usarlo.
+$premium = false;
+$complemento = __DIR__ . '/premium/rutas.php';
+if (is_file($complemento)) {
+    require $complemento;
+}
+
 if ($ruta === '' || $ruta === 'index.html') {
     // El editor recibe el nombre para mostrar el botón de la cuenta.
     $html = file_get_contents(__DIR__ . '/editor/index.html');
     header('Content-Type: text/html; charset=utf-8');
-    exit(str_replace('</head>', '<meta name="lb-cuenta" content="' . e($yo['nombre']) . '"></head>', $html));
+    exit(str_replace('</head>', '<meta name="lb-cuenta" content="' . e($yo['nombre']) . '">'
+        . ($premium ? '<meta name="lb-premium" content="1">' : '') . '</head>', $html));
 }
 if ($ruta === 'salir' && $envio) {
     consulta('DELETE FROM sesiones WHERE huella = ?', $yo['huella']);
@@ -303,7 +312,8 @@ if ($ruta === 'usuarios') {
             . ($u['id'] === $yo['id'] ? '' : $boton($u['id'], 'estado', $u['activo'] ? 'Desactivar' : 'Activar')
                 . $boton($u['id'], 'eliminar', 'Eliminar', ' data-confirmar="¿Eliminar a ' . e($u['nombre']) . '?"')) . '</div></li>';
     }
-    pagina('Usuarios', '<nav><a class="boton" href="./">Volver al editor</a><a class="boton claro" href="cuenta">Mi cuenta</a><a class="boton claro" href="correo">Correo</a></nav>'
+    pagina('Usuarios', '<nav><a class="boton" href="./">Volver al editor</a><a class="boton claro" href="cuenta">Mi cuenta</a><a class="boton claro" href="correo">Correo</a>'
+        . (is_file($complemento) ? '<a class="boton claro" href="accesos-premium">Accesos premium</a>' : '') . '</nav>'
         . aviso($error) . aviso($bien, 'bien') . ($enlace ? '<div class="enlace"><input id="enlace" readonly aria-label="Enlace para crear contraseña" value="' . e($enlace) . '"><button data-copiar="enlace">Copiar</button></div><small>Sirve una sola vez y vence en 24 horas.</small>' : '')
         . "<ul>$filas</ul><h2>Crear usuario</h2><form method=\"post\" class=\"crear\">$csrf<input type=\"hidden\" name=\"accion\" value=\"crear\">"
         . campo('Nombre', 'nombre', 'text', 'off', $error ? dato('nombre') : '') . campo('Correo', 'correo', 'email', 'off', $error ? dato('correo') : '')

@@ -17,3 +17,5 @@ src-tauri/gen/
 # Registro interno de trabajo: contiene datos de servidores propios.
 avances.md
 .vscode/
+# Complemento privado del servidor: se mantiene solo en local y se sube con su propio script.
+premium/

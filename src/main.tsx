@@ -5,6 +5,7 @@ import {
   CheckCheck,
   ChevronDown,
   CircleHelp,
+  CreditCard,
   Download,
   Eye,
   FolderOpen,
@@ -37,6 +38,8 @@ import './editor.css'
 
 // El servidor añade esta etiqueta al abrir el editor con una cuenta. Las copias locales no la tienen.
 const account = document.querySelector<HTMLMetaElement>('meta[name="lb-cuenta"]')?.content
+// Solo aparece si el servidor tiene el complemento premium y la persona puede usarlo.
+const premium = !!document.querySelector('meta[name="lb-premium"]')
 
 const tabs = {
   sections: ['Secciones', Layers3],
@@ -224,6 +227,12 @@ function Editor({ initial }: { initial: Project }) {
               </button>
             )
           })}
+          {premium && (
+            <button title="QR y tarjeta de presentación" onClick={() => window.location.assign('premium/')}>
+              <CreditCard />
+              Premium
+            </button>
+          )}
           <div className="flex-space" />
           <Icon title="Mis proyectos" onClick={() => setDialog('projects')}>
             <FolderOpen />
