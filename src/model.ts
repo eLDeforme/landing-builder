@@ -45,6 +45,8 @@ const image = z
   .regex(
     /^(?:|@(patagonia|bosque|lago|montana)|data:image\/(?:png|webp|jpeg|svg\+xml);base64,[a-zA-Z0-9+/]+=*)$/,
   )
+// Las cuatro originales o una de la biblioteca (src/fuentes.ts).
+const letra = z.string().regex(/^(serif|sans|classic|mono|f:[a-z0-9-]{1,80})$/)
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const itemSchema = z.object({ id, title: str, text: str, image, alt: str })
 const fieldSchema = z.object({
@@ -105,7 +107,9 @@ export const projectSchema = z
       background: color,
       text: color,
       accent: color,
-      heading: z.enum(['serif', 'sans', 'classic', 'mono']),
+      heading: letra,
+      // Los proyectos anteriores usaban siempre DM Sans en los textos.
+      body: letra.default('sans'),
       radius: z.number().min(0).max(50),
       titleScale: z.number().min(65).max(140),
       overlay: z.number().min(5).max(85),
@@ -262,6 +266,7 @@ export function project(name = 'Refugio Austral', template: Template = 'impact')
       text: '#1c332e',
       accent: '#ffffff',
       heading: 'serif',
+      body: 'sans',
       radius: 9,
       titleScale: 100,
       overlay: 31,
@@ -378,7 +383,11 @@ export function withTemplate(p: Project, template: Template): Project {
     local: ['#8a351c', '#fff8ef', '#52241b', '#ffdfab', 'serif', 32],
   }
   const [primary, background, text, accent, heading, radius] = presets[template]
-  return { ...p, template, design: { ...p.design, primary, background, text, accent, heading, radius } }
+  return {
+    ...p,
+    template,
+    design: { ...p.design, primary, background, text, accent, heading, body: 'sans', radius },
+  }
 }
 export function slug(name: string) {
   return (

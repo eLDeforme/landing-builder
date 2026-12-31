@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { ArrowLeft, ChevronDown, GripVertical, ImagePlus, X } from 'lucide-react'
 import {
   DndContext,
@@ -18,6 +18,38 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { resolvePhoto } from './site'
 import { readSvg } from './svg'
+
+export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="dialog-body stack">
+        <div className="line spread">
+          <h2>{title}</h2>
+          <Icon title="Cerrar" onClick={close}>
+            <X />
+          </Icon>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
 
 type Control<T> = { label: string; value: T; onChange: (next: T) => void }
 type TextProps = Control<string> & { area?: boolean; placeholder?: string; type?: string; maxLength?: number }

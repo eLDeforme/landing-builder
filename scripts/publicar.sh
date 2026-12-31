@@ -34,7 +34,7 @@ if [[ ${1:-} == --volver ]]; then
   echo "Versión anterior restaurada en $URL"; exit
 fi
 
-npm run build --silent -- --logLevel warn
+LB_SIN_FUENTES=1 npm run build --silent -- --logLevel warn
 paquete=$(mktemp -d); trap 'rm -rf "$paquete"' EXIT
 mkdir -p "$paquete/$PRIV"
 cp -r server/private/. runtime/private/PHPMailer runtime/private/mailer.php runtime/private/.htaccess "$paquete/$PRIV/"
@@ -46,9 +46,17 @@ cp -r server/public "$paquete/web"
 # Respaldo fechado de lo publicado, con cuentas y correo. Se conservan los cinco últimos.
 remoto "set -e; umask 077; mkdir -p $RESP
   if [ -d $PRIV ] && [ -d $WEB ]; then
-    tar -czf $RESP/$(date -u +%Y%m%d-%H%M%S).tar.gz --exclude=$PRIV/anterior --exclude=$PRIV/nueva --exclude=$PRIV/retirada $WEB $PRIV
+    tar -czf $RESP/$(date -u +%Y%m%d-%H%M%S).tar.gz --exclude=$PRIV/anterior --exclude=$PRIV/nueva --exclude=$PRIV/retirada --exclude=$PRIV/fuentes $WEB $PRIV
     ls -1 $RESP/*.tar.gz | sort -r | tail -n +6 | xargs -r rm --
   fi"
+
+# La biblioteca de fuentes pesa unos 50 MB: solo se descarga y se sube cuando cambia su lista.
+# No se borran las anteriores, para que --volver siga funcionando.
+biblioteca=$(sha256sum scripts/fuentes.lock.json | cut -c1-16)
+if [[ $(remoto "cat $PRIV/fuentes/version.txt 2>/dev/null || true") != "$biblioteca" ]]; then
+  npm run fuentes --silent
+  tar -C fuentes -cf - . | "${SSH[@]}" "$SERVIDOR" "mkdir -p -m 700 $PRIV/fuentes && tar -C $PRIV/fuentes --no-same-permissions -xf - && echo $biblioteca > $PRIV/fuentes/version.txt"
+fi
 
 # Todo se sube a una carpeta provisoria y se cambia al final, para no dejar una versión a medias.
 remoto "rm -rf $PRIV/nueva && mkdir -p -m 700 $PRIV/nueva"

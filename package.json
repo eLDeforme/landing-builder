@@ -7,9 +7,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "portable": "node scripts/portable.mjs",
+    "build:local": "npm run fuentes -- --recomendadas && tsc --noEmit && vite build --mode autonomo",
+    "fuentes": "node scripts/fuentes.mjs",
+    "portable": "npm run fuentes -- --recomendadas && node scripts/portable.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
+    "pretest": "npm run fuentes -- --recomendadas",
     "test": "playwright test",
     "test:portable": "npm run portable && playwright test --config=playwright.portable.config.ts",
     "format": "prettier --write src scripts tests/editor.spec.ts tests/php/browser.mjs *.config.ts",

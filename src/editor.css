@@ -1137,3 +1137,44 @@ dialog::backdrop {
     padding-bottom: 8px;
   }
 }
+.fuente-actual {
+  width: 100%;
+  min-height: 42px;
+  justify-content: space-between;
+  border: 1px solid var(--strong);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.fuente-actual:hover,
+.fuente:hover,
+.fuente[aria-pressed='true'] {
+  border-color: var(--purple);
+}
+.fuentes {
+  display: grid;
+  gap: 8px;
+}
+.fuente {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  overflow: hidden;
+}
+.fuente small {
+  color: var(--weak);
+  font-size: 12px;
+}
+.fuente em {
+  margin-left: 8px;
+}
+.fuente span {
+  font-size: 23px;
+  line-height: 1.35;
+  white-space: nowrap;
+}

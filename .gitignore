@@ -19,3 +19,5 @@ avances.md
 .vscode/
 # Complemento privado del servidor: se mantiene solo en local y se sube con su propio script.
 premium/
+# Biblioteca de fuentes: se descarga con «npm run fuentes» y se verifica con scripts/fuentes.lock.json.
+/fuentes/

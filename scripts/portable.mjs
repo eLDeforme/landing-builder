@@ -3,6 +3,8 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { build } from 'vite'
 
 const built = await build({
+  // Incrusta las fuentes recomendadas: un archivo suelto no tiene servidor de donde pedirlas.
+  mode: 'autonomo',
   build: {
     write: false,
     modulePreload: false,

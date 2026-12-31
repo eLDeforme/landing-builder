@@ -430,3 +430,74 @@ test('Publica una versión para celular de las fotos y reduce las tarjetas', asy
   await page.locator('.photo-upload input').first().setInputFiles('src/assets/lago.webp')
   await expect(page.locator('.photo-upload img').first()).toHaveJSProperty('naturalWidth', 1000)
 })
+
+test('Elige fuentes de la biblioteca y publica solo las usadas con su licencia', async ({ page }) => {
+  const externas: string[] = []
+  page.on('request', (r) => {
+    if (/^https:/.test(r.url())) externas.push(r.url())
+  })
+  await tab(page, 'Diseño')
+  await page.getByRole('button', { name: /^Fuente de títulos/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Fuente de títulos' })
+  await modal.getByLabel('Buscar por nombre').fill('playfair displ')
+  await modal.getByRole('button', { name: 'Playfair Display', exact: true }).click()
+  await expect(modal).toBeHidden()
+  await page.getByRole('button', { name: /^Fuente de textos/ }).click()
+  const textos = page.getByRole('dialog', { name: 'Fuente de textos' })
+  // Bebas Neue no tiene negrita: no se ofrece para textos mientras el filtro esté activo.
+  await textos.getByLabel('Buscar por nombre').fill('bebas')
+  await expect(textos.getByRole('button', { name: 'Bebas Neue', exact: true })).toHaveCount(0)
+  await textos.getByLabel('Solo con negrita real').uncheck()
+  await expect(textos.getByRole('button', { name: 'Bebas Neue', exact: true })).toBeVisible()
+  await textos.getByLabel('Buscar por nombre').fill('poppins')
+  await textos.getByRole('button', { name: 'Poppins', exact: true }).click()
+  const cargada = (familia: string, tag: string) =>
+    site(page)
+      .locator(tag)
+      .first()
+      .evaluate(async (el, f) => {
+        const doc = el.ownerDocument
+        await doc.fonts.ready
+        const usa = doc.defaultView!.getComputedStyle(el).fontFamily.startsWith(f)
+        return usa && [...doc.fonts].some((x) => x.family === f && x.status === 'loaded')
+      }, familia)
+  await expect.poll(() => cargada('F-playfair-display', 'h1')).toBe(true)
+  await expect.poll(() => cargada('F-poppins', '.hero p')).toBe(true)
+  const files = await exportZip(page)
+  const fuentes = Object.keys(files).filter((f) => f.endsWith('.woff2'))
+  expect(fuentes.sort()).toEqual([
+    'public_html/assets/playfair-display.woff2',
+    'public_html/assets/poppins-400.woff2',
+    'public_html/assets/poppins-700.woff2',
+  ])
+  for (const f of fuentes) expect(strFromU8(files[f].slice(0, 4)), f).toBe('wOF2')
+  const css = strFromU8(files['public_html/assets/site.css'])
+  expect(css).toContain('url("./playfair-display.woff2")')
+  for (const [f, titular] of [
+    ['F-playfair-display', /Playfair/],
+    ['F-poppins', /Poppins/],
+  ] as const) {
+    const texto = strFromU8(files[`public_html/assets/LICENSE-${f}.txt`])
+    expect(texto).toMatch(titular)
+    expect(texto).toMatch(/SIL OPEN FONT LICENSE/i)
+  }
+  expect(externas).toEqual([])
+})
+
+test('Abre proyectos con fuentes anteriores o desconocidas', async ({ page }) => {
+  const saved = await download(page, () => page.getByTitle('Guardar archivo .landing').click())
+  const data = JSON.parse(saved.toString())
+  // Los proyectos antiguos no tenían fuente de textos.
+  delete data.design.body
+  data.design.heading = 'f:no-existe'
+  await page.getByTitle('Mis proyectos', { exact: true }).first().click()
+  await page.locator('input[accept*=".landing"]').setInputFiles({
+    name: 'viejo.landing',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
+  await tab(page, 'Diseño')
+  await expect(page.getByRole('button', { name: 'Fuente de textos: DM Sans' })).toBeVisible()
+  await expect(page.getByText('no está en esta versión del editor')).toBeVisible()
+  await expect(site(page).locator('h1')).toContainText('Patagonia')
+})

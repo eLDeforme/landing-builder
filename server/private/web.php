@@ -354,8 +354,9 @@ if ($ruta === 'correo') {
 }
 
 // ---------------------------------------------------------------- Archivos del editor
-$raiz = realpath(__DIR__ . '/editor');
-$destino = realpath($raiz . '/' . $ruta);
+// La biblioteca de fuentes está aparte porque cambia poco: publicar el editor no la vuelve a subir.
+$raiz = realpath(__DIR__ . (str_starts_with($ruta, 'fuentes/') ? '' : '/editor'));
+$destino = str_starts_with($ruta, 'fuentes/') && !preg_match('~^fuentes/[a-z0-9-]+\.woff2$~D', $ruta) ? false : realpath($raiz . '/' . $ruta);
 if ($destino && str_starts_with($destino, $raiz . '/') && is_file($destino)) {
     archivo($destino);
 }

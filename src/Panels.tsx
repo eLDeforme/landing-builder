@@ -27,6 +27,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { SelectorFuente } from './SelectorFuente'
 import { Back, Color, Icon, Photo, Range, Select, SortableList, Text, Toggle } from './controls'
 import {
   contrast,
@@ -466,11 +467,18 @@ export function Design({ p, patch, templatesOpen }: Panel & { templatesOpen: () 
         onChange={(overlay) => change({ overlay })}
       />
       <h3>Tipografía y estilo</h3>
-      <Select
+      <SelectorFuente
         label="Fuente de títulos"
         value={d.heading}
-        options={{ serif: 'Source Serif 4', sans: 'DM Sans', classic: 'Georgia', mono: 'Monoespaciada' }}
+        muestra={p.company.name}
         onChange={(heading) => change({ heading })}
+      />
+      <SelectorFuente
+        label="Fuente de textos"
+        value={d.body}
+        muestra={p.company.name}
+        textos
+        onChange={(body) => change({ body })}
       />
       <Range
         label="Tamaño de títulos (%)"

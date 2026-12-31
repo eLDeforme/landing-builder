@@ -1,13 +1,12 @@
 import { strToU8, zip, type Zippable } from 'fflate'
 import { choiceTypes, contrast, projectSchema, secureUrl, type Project } from './model'
-import { bodyHTML, escape as e, fonts, resolvePhoto, styleSheet } from './site'
+import { bodyHTML, escape as e, fontCss, resolvePhoto, siteCss } from './site'
+import { licencia, usadas } from './fuentes'
 import runtime from './runtime-site.js?raw'
 import widgets from './runtime-widgets.js?raw'
 import privateRules from '../runtime/private/.htaccess?raw'
 import { cleanSvg, isSvg } from './svg'
 import { marketingCsp, marketingSettings } from './widgets'
-import dmLicense from '../node_modules/@fontsource-variable/dm-sans/LICENSE?raw'
-import sourceLicense from '../node_modules/@fontsource-variable/source-serif-4/LICENSE?raw'
 
 const php = import.meta.glob('../runtime/**/*', { eager: true, query: '?raw', import: 'default' }) as Record<
   string,
@@ -70,6 +69,9 @@ export function check(p: Project) {
   if (!p.seo.url) warnings.push('Sin URL pública se omite el mapa del sitio.')
   if (contrast(p.design.background, p.design.text) < 4.5)
     warnings.push('Hay poco contraste entre el fondo y el texto.')
+  for (const f of usadas(p.design))
+    if (!f.disponible)
+      warnings.push('La fuente ' + f.nombre + ' no está en esta versión del editor. Se usará una parecida.')
   if (!form) warnings.push('La página está sin formulario. Se omitirá el componente SMTP.')
   const marketing = marketingSettings(p)
   const providers = {
@@ -261,15 +263,13 @@ ${p.seo.favicon || p.company.logo ? `<link rel="icon" href="${asset(p.seo.favico
 <script type="module" src="assets/site.js?v=${tag}"></script>
 </head><body>${page.replace(/(assets\/foto-\d+(?:-m)?\.(?:webp|png|jpg|svg))(?=[")])/g, '$1?v=' + tag)}</body></html>`,
   )
-  put('public_html/assets/site.css', styleSheet(false))
+  put('public_html/assets/site.css', fontCss(p, false) + '\n' + siteCss)
   put(
     'public_html/assets/site.js',
     runtime.replace("'./runtime-widgets.js'", "'./runtime-widgets.js?v=" + tag + "'") +
       '\nsetupSite(document, false);',
   )
   put('public_html/assets/runtime-widgets.js', widgets)
-  put('public_html/assets/LICENSE-DM.txt', dmLicense)
-  put('public_html/assets/LICENSE-Source.txt', sourceLicense)
   put('public_html/.htaccess', headers(p))
   put(
     'public_html/robots.txt',
@@ -289,8 +289,11 @@ ${p.seo.favicon || p.company.logo ? `<link rel="icon" href="${asset(p.seo.favico
     if (isSvg(src)) put('public_html/' + path, cleanSvg(new TextDecoder().decode(data)))
     else files['public_html/' + path] = [data, { level: 0 }]
   }
-  for (const [key, url] of Object.entries(fonts))
-    files['public_html/assets/' + key + '.woff2'] = await bytes(url)
+  // La licencia OFL debe acompañar a cada fuente que se distribuye.
+  for (const f of usadas(p.design).filter((x) => x.caras.length)) {
+    for (const c of f.caras) files['public_html/assets/' + c.archivo] = [await bytes(c.url), { level: 0 }]
+    put(`public_html/assets/LICENSE-${f.familia}.txt`, await licencia(f))
+  }
   let key = ''
   if (form) {
     put('landing_private/.htaccess', privateRules)

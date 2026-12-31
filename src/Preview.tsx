@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize, Monitor, Smartphone, Tablet, X, ChevronDown } from 'lucide-react'
-import { bodyHTML, styleSheet } from './site'
+import { bodyHTML, fontCss, siteCss } from './site'
 import { setupSite } from './runtime-site.js'
 import { Icon } from './controls'
 import type { Project } from './model'
@@ -10,7 +10,6 @@ const devices = [
   { name: 'Tablet', symbol: Tablet, width: 768 },
   { name: 'Móvil', symbol: Smartphone, width: 390 },
 ]
-const css = styleSheet(true)
 export function Preview({
   p,
   focus,
@@ -50,9 +49,13 @@ export function Preview({
     if (!doc.querySelector('style')) {
       doc.documentElement.lang = 'es'
       const style = doc.createElement('style')
-      style.textContent = css
-      doc.head.append(style)
+      style.textContent = siteCss
+      doc.head.append(doc.createElement('style'), style)
     }
+    // Las fuentes van aparte: reescribirlas en cada cambio haría parpadear el texto.
+    const fonts = doc.querySelector('style')!
+    const rules = fontCss(p, true)
+    if (fonts.textContent !== rules) fonts.textContent = rules
     doc.body.innerHTML = bodyHTML(p)
     setupSite(doc, true)
     doc.onkeydown = (ev) => {
