@@ -45,6 +45,10 @@ Necesita PHP 8.3 o posterior con `pdo_sqlite`, `mbstring` y `openssl`. En `publi
 
 El administrador entra en **Cuenta → Usuarios** para crear, desactivar o eliminar personas y generar enlaces de contraseña de un solo uso, válidos 24 horas. En **Cuenta → Correo** se conecta un buzón para enviarlos y activar «Olvidé mi contraseña».
 
+Antes de publicar, el script guarda en `landing_builder_respaldos` una copia del editor, las cuentas y el correo. Conserva las cinco últimas.
+
+GitHub también puede publicar los cambios que entran a `main`, con aprobación previa: [`publicar.yml`](.github/workflows/publicar.yml) usa el entorno `produccion` y sus secretos `LB_CLAVE_SSH`, `LB_HOST_CONOCIDO`, `LB_SERVIDOR` y `LB_URL`.
+
 `tests/cuentas/probar.sh` prueba la publicación y el sistema completo en Docker, sin tocar el servidor.
 
 Los proyectos se guardan en el almacenamiento del navegador de cada dispositivo. Para trasladarlos o conservar una copia, usa **Guardar copia .landing** y luego **Mis proyectos → Abrir .landing**. Esta versión no sincroniza proyectos entre usuarios o dispositivos.

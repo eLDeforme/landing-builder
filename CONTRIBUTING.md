@@ -22,6 +22,8 @@ Abre un *issue*. Si es un error, indica los pasos para repetirlo, qué esperabas
 
 5. Abre un *pull request* que explique qué cambia y por qué. Agrega capturas si modificas la interfaz.
 
+Las pruebas automáticas ayudan a revisar, pero no aprueban nada: cada cambio lo revisa y acepta eLDeforme antes de integrarlo a la versión original. En tu equipo o en tu *fork* puedes modificar el proyecto sin pedir aprobación, dentro de la [licencia](LICENSE.md).
+
 ## Licencia de los aportes
 
 Al enviar un aporte confirmas que puedes compartirlo y aceptas que se distribuya bajo la [licencia del proyecto](LICENSE.md), que solo permite usos no comerciales.

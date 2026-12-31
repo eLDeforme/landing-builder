@@ -38,7 +38,11 @@ printf '#!/bin/bash\n# Descarta las opciones y el servidor; ejecuta la orden com
 chmod +x "$T/bin/ssh"
 for _ in $(seq 40); do curl -sk -m 2 --resolve "root.test:443:$WEB" -o /dev/null https://root.test/ && break; sleep .25; done
 export PATH="$T/bin:$PATH" LB_SERVIDOR=prueba LB_URL=https://root.test/landing-builder/ LB_CURL="-k --resolve root.test:443:$WEB"
-printf 'ana@root.test\nAna Pérez\n' | scripts/publicar.sh > "$T/salida" 2>&1 || { cat "$T/salida"; exit 1; }
+# Sin terminal, como en GitHub, publicar.sh no pregunta por el administrador: solo avisa que falta.
+scripts/publicar.sh < /dev/null > "$T/salida0" 2>&1 || { cat "$T/salida0"; exit 1; }
+grep -q 'Falta el administrador' "$T/salida0" || { echo 'FALLO: no avisó que falta el administrador'; cat "$T/salida0"; exit 1; }
+# Se crea aparte con --acceso, que sí acepta los datos por la entrada.
+printf 'ana@root.test\nAna Pérez\n' | scripts/publicar.sh --acceso > "$T/salida" 2>&1 || { cat "$T/salida"; exit 1; }
 ENLACE=$(grep -o 'https://root.test/landing-builder/clave?c=[a-f0-9]*' "$T/salida")
 WEB=$WEB MAIL=$MAIL ENLACE=$ENLACE CAPTURAS=${CAPTURAS:-} node tests/cuentas/flujo.mjs || { docker exec "$N-web" sh -c 'tail -5 /usr/local/lsws/logs/stderr.log'; exit 1; }
 # Volver a publicar conserva las cuentas y no pide otro administrador.
