@@ -63,14 +63,21 @@ Los proyectos se guardan en el almacenamiento del navegador de cada dispositivo.
 4. Para ofrecer chat, configura **WhatsApp** con el código de país. En **SEO** puedes definir la URL pública, la descripción y las campañas. La vista previa simula los envíos y enlaces externos.
 5. Revisa la página en escritorio, tablet y móvil. Guarda una copia editable con **Ctrl + S**. Para recuperarla en otro equipo usa **Mis proyectos → Abrir .landing**. El guardado automático depende del perfil del navegador o de la aplicación y puede perderse al borrar sus datos.
 
+## Diseño
+
+**Global** se aplica a toda la página: colores, títulos, textos, botones, espacios, ancho y efectos. En títulos y textos puedes cambiar fuente, tamaño, espacio entre letras y espacio entre líneas.
+
+**Por sección** abre cada sección y reemplaza el diseño global solo en ella. La flecha circular de cada control devuelve el valor global. Con **Diseño** abierto, el doble clic sobre la vista previa abre la sección.
+
 ## Fuentes
 
-En **Diseño** eliges una fuente para los títulos y otra para los textos, entre 1.958 familias de Google Fonts distribuidas por [Fontsource](https://fontsource.org) con licencia SIL Open Font License. El editor no se conecta a Google. Cada página exportada lleva solo las fuentes que usa, con su licencia.
+En **Diseño** eliges una fuente para los títulos y otra para los textos, entre 1.958 familias de Google Fonts distribuidas por [Fontsource](https://fontsource.org) con licencia SIL Open Font License. El buscador filtra por tipo de letra, estilo y negrita, ordena por uso o nombre y guarda favoritas en el navegador. El editor no se conecta a Google. Cada página exportada lleva solo las fuentes que usa, con su licencia.
 
 ```sh
 npm run fuentes                      # descarga la biblioteca a fuentes/ (unos 64 MB) y verifica cada archivo
 npm run fuentes -- --recomendadas    # solo las 60 recomendadas
 npm run fuentes -- --actualizar      # renueva el catálogo y las versiones fijadas
+npm run fuentes -- --filtros         # renueva solo los estilos y el orden por uso
 ```
 
 `npm run build` copia la biblioteca a `dist/fuentes/` si está descargada. `scripts/publicar.sh` la sube aparte, solo cuando cambia. El HTML portátil y las aplicaciones de escritorio incluyen las 60 recomendadas.

@@ -17,6 +17,7 @@ import {
   ListChecks,
   MapPin,
   MessageSquareQuote,
+  Palette,
   PanelsTopLeft,
   PanelTop,
   PanelBottom,
@@ -27,7 +28,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { SelectorFuente } from './SelectorFuente'
+import { SectionLayout } from './DesignPanel'
 import { Back, Color, Icon, Photo, Range, Select, SortableList, Text, Toggle } from './controls'
 import {
   contrast,
@@ -67,11 +68,13 @@ export function Sections({
   edit,
   templatesOpen,
   formOpen,
+  designOpen,
 }: {
   selected?: string
   edit: (id?: string) => void
   templatesOpen: () => void
   formOpen: () => void
+  designOpen: (id: string) => void
 } & Panel) {
   const s = p.sections.find((x) => x.id === selected)
   const cover = p.sections.find((x) => x.kind === 'hero')?.image
@@ -102,7 +105,12 @@ export function Sections({
             edit()
           }}
         />
-        <SectionSettings key={s.id} {...{ s, p, formOpen }} change={(v) => update(s.id, v)} />
+        <SectionSettings
+          key={s.id}
+          {...{ s, p, formOpen }}
+          designOpen={() => designOpen(s.id)}
+          change={(v) => update(s.id, v)}
+        />
         {!specials.includes(s.kind) && (
           <button
             className="secondary"
@@ -223,11 +231,13 @@ function SectionSettings({
   p,
   change,
   formOpen,
+  designOpen,
 }: {
   s: Section
   p: Project
   change: (v: Partial<Section>) => void
   formOpen: () => void
+  designOpen: () => void
 }) {
   const k = s.kind
   const hasText = !['header', 'footer'].includes(k)
@@ -346,66 +356,11 @@ function SectionSettings({
           </button>
         </>
       )}
-      {hasText && (
-        <Select
-          label="Alineación"
-          value={s.align}
-          options={{ left: 'Izquierda', center: 'Centro', right: 'Derecha' }}
-          onChange={(align) => change({ align })}
-        />
-      )}
-      {k !== 'hero' && (
-        <Select
-          label="Fondo"
-          value={s.bg}
-          options={{ base: 'Fondo general', tint: 'Suave', brand: 'Color principal' }}
-          onChange={(bg) => change({ bg })}
-        />
-      )}
-      {/* En las portadas panorámicas la fotografía ya ocupa todo el fondo. */}
-      {k !== 'header' && (k !== 'hero' || ['minimal', 'corporate'].includes(p.template)) && (
-        <>
-          <Photo label="Imagen de fondo" value={s.bgImage} onChange={(bgImage) => change({ bgImage })} />
-          {s.bgImage ? (
-            <>
-              <Select
-                label="Ajuste del fondo"
-                value={s.bgMode}
-                options={{ cover: 'Cubrir la sección', tile: 'Repetir como patrón' }}
-                onChange={(bgMode) => change({ bgMode })}
-              />
-              {s.bgMode === 'tile' && (
-                <Range
-                  label="Tamaño del patrón (px)"
-                  value={s.bgSize}
-                  min={20}
-                  max={800}
-                  onChange={(bgSize) => change({ bgSize })}
-                />
-              )}
-              <Range
-                label="Opacidad del fondo (%)"
-                value={s.bgOpacity}
-                min={5}
-                max={100}
-                onChange={(bgOpacity) => change({ bgOpacity })}
-              />
-              <p className="help">Comprueba que el texto se lea bien. Baja la opacidad si hace falta.</p>
-            </>
-          ) : (
-            <p className="help">Admite SVG y fotos. En los SVG, convierte los textos en trazados.</p>
-          )}
-        </>
-      )}
-      {k !== 'header' && (
-        <Range
-          label="Espaciado"
-          value={s.spacing}
-          min={0}
-          max={140}
-          onChange={(spacing) => change({ spacing })}
-        />
-      )}
+      <SectionLayout {...{ s, p, change }} />
+      <button className="secondary" onClick={designOpen}>
+        <Palette size={16} />
+        Letras y colores de la sección
+      </button>
     </>
   )
 }
@@ -438,64 +393,6 @@ export function Company({ p, patch }: Panel) {
       />
       <Text label="Créditos opcionales" value={c.credit} onChange={(credit) => change({ credit })} />
       <Text area label="Aviso de privacidad" value={c.privacy} onChange={(privacy) => change({ privacy })} />
-    </div>
-  )
-}
-export function Design({ p, patch, templatesOpen }: Panel & { templatesOpen: () => void }) {
-  const d = p.design
-  const change = (delta: Partial<typeof d>) => patch({ design: { ...d, ...delta } })
-  return (
-    <div className="stack">
-      <button className="secondary" onClick={templatesOpen}>
-        <PanelsTopLeft size={16} />
-        Cambiar plantilla
-      </button>
-      <h3>Colores</h3>
-      <Color label="Principal" value={d.primary} onChange={(primary) => change({ primary })} />
-      <Color label="Botón de portada" value={d.accent} onChange={(accent) => change({ accent })} />
-      <Color label="Fondo" value={d.background} onChange={(background) => change({ background })} />
-      <Color label="Texto" value={d.text} onChange={(text) => change({ text })} />
-      <p className="help">
-        Contraste de texto {contrast(d.text, d.background).toFixed(1)} a 1.{' '}
-        {contrast(d.text, d.background) < 4.5 ? 'Prueba una combinación más legible.' : 'Buen contraste.'}
-      </p>
-      <Range
-        label="Oscurecer portada (%)"
-        min={5}
-        max={85}
-        value={d.overlay}
-        onChange={(overlay) => change({ overlay })}
-      />
-      <h3>Tipografía y estilo</h3>
-      <SelectorFuente
-        label="Fuente de títulos"
-        value={d.heading}
-        muestra={p.company.name}
-        onChange={(heading) => change({ heading })}
-      />
-      <SelectorFuente
-        label="Fuente de textos"
-        value={d.body}
-        muestra={p.company.name}
-        textos
-        onChange={(body) => change({ body })}
-      />
-      <Range
-        label="Tamaño de títulos (%)"
-        min={65}
-        max={140}
-        value={d.titleScale}
-        onChange={(titleScale) => change({ titleScale })}
-      />
-      <Range
-        label="Radio de bordes (px)"
-        min={0}
-        max={50}
-        value={d.radius}
-        onChange={(radius) => change({ radius })}
-      />
-      <Toggle label="Sombras" value={d.shadow} onChange={(shadow) => change({ shadow })} />
-      <Toggle label="Transiciones" value={d.animated} onChange={(animated) => change({ animated })} />
     </div>
   )
 }

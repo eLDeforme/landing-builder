@@ -2,6 +2,7 @@
 //   node scripts/fuentes.mjs                  descarga a fuentes/ las que falten y verifica cada una
 //   node scripts/fuentes.mjs --recomendadas   solo las recomendadas (pruebas y versiones portátiles)
 //   node scripts/fuentes.mjs --actualizar     vuelve a crear el catálogo con las versiones actuales
+//   node scripts/fuentes.mjs --filtros        renueva solo popularidad y estilos, sin tocar las versiones
 // Los archivos no se guardan en Git. fuentes.lock.json fija la versión y la huella SHA-256 de cada uno.
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -150,6 +151,65 @@ async function descargar(soloRecomendadas) {
   console.log(`Fuentes listas: ${tareas.length} archivos (${nuevas} descargados).`)
 }
 
+// Estilos en español a partir de las etiquetas de Google Fonts: [código, [etiqueta, puntaje mínimo], …].
+// Los códigos se explican en src/fuentes.ts.
+const ESTILOS = [
+  [
+    'e',
+    ['/Expressive/Sophisticated', 40],
+    ['/Expressive/Fancy', 50],
+    ['/Script/Formal', 50],
+    ['/Serif/Didone', 50],
+  ],
+  ['p', ['/Expressive/Business', 80]],
+  ['m', ['/Expressive/Futuristic', 50], ['/Expressive/Innovative', 50], ['/Sans/Geometric', 60]],
+  ['a', ['/Expressive/Happy', 50], ['/Expressive/Cute', 50], ['/Sans/Rounded', 50]],
+  ['d', ['/Expressive/Playful', 50], ['/Theme/Wacky', 50], ['/Expressive/Childlike', 60]],
+  ['c', ['/Expressive/Vintage', 80], ['/Serif/Old Style Garalde', 50], ['/Serif/Transitional', 60]],
+  ['l', ['/Expressive/Loud', 75]],
+  ['h', ['/Script/Handwritten', 50], ['/Theme/Brush', 50]],
+  ['t', ['/Theme/Techno', 50], ['/Theme/Pixel', 50], ['/Expressive/Futuristic', 75]],
+  [
+    'r',
+    ['/Theme/Art Deco', 50],
+    ['/Theme/Art Nouveau', 50],
+    ['/Theme/Woodtype', 50],
+    ['/Theme/Medieval', 50],
+    ['/Theme/Blackletter', 50],
+    ['/Theme/Distressed', 50],
+  ],
+  ['s', ['/Slab/Humanist', 50], ['/Slab/Clarendon', 50], ['/Slab/Geometric', 50]],
+  // No son letras para leer: códigos de barras, símbolos y tachados.
+  ['x', ['/Special use/Barcode', 50], ['/Special use/Symbols', 50], ['/Special use/Redaction', 50]],
+]
+async function filtros() {
+  const catalogo = JSON.parse(await readFile(CATALOGO, 'utf8'))
+  const texto = await (await pedir('https://fonts.google.com/metadata/fonts')).text()
+  const metadatos = JSON.parse(texto.slice(texto.indexOf('{'))).familyMetadataList
+  const lugar = new Map(metadatos.map((f) => [f.family, f.popularity]))
+  const csv = await (
+    await pedir('https://raw.githubusercontent.com/google/fonts/main/tags/all/families.csv')
+  ).text()
+  const etiquetas = new Map()
+  for (const linea of csv.split('\n')) {
+    const partes = linea.trim().split(',')
+    if (partes.length < 4) continue
+    const familia = partes[0].replaceAll('"', '')
+    if (!etiquetas.has(familia)) etiquetas.set(familia, {})
+    etiquetas.get(familia)[partes.at(-2)] = Number(partes.at(-1))
+  }
+  const datos = catalogo.map(([id, nombre]) => {
+    const t = etiquetas.get(nombre) || {}
+    const codigos = ESTILOS.filter(([, ...reglas]) => reglas.some(([k, min]) => t[k] >= min)).map(([c]) => c)
+    return JSON.stringify(id) + ':' + JSON.stringify([lugar.get(nombre) ?? 9999, codigos.join('')])
+  })
+  await writeFile(new URL('src/fuentes-filtros.json', raiz), '{\n' + datos.join(',\n') + '\n}\n')
+  console.log(`Filtros: ${datos.length} fuentes.`)
+}
+
 const orden = process.argv[2]
-if (orden === '--actualizar') await actualizar()
+if (orden === '--actualizar') {
+  await actualizar()
+  await filtros()
+} else if (orden === '--filtros') await filtros()
 else await descargar(orden === '--recomendadas')

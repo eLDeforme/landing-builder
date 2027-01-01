@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
-import { ArrowLeft, ChevronDown, GripVertical, ImagePlus, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, GripVertical, ImagePlus, RotateCcw, X } from 'lucide-react'
 import {
   DndContext,
   KeyboardSensor,
@@ -19,7 +19,17 @@ import { CSS } from '@dnd-kit/utilities'
 import { resolvePhoto } from './site'
 import { readSvg } from './svg'
 
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Modal({
+  title,
+  children,
+  close,
+  className,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+  className?: string
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -29,6 +39,7 @@ export function Modal({ title, children, close }: { title: string; children: Rea
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
@@ -109,21 +120,63 @@ export function Toggle({ label, value, onChange }: Control<boolean>) {
     </label>
   )
 }
-export function Range({ label, value, onChange, min, max }: Control<number> & { min: number; max: number }) {
+export function Range({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  onReset,
+}: Control<number> & {
+  min: number
+  max: number
+  step?: number
+  /** Vuelve al valor heredado. Solo se pasa cuando hay uno propio. */
+  onReset?: () => void
+}) {
+  // Un proyecto importado puede traer un valor fuera de la escala: se acerca al límite al moverlo.
+  const exact = (v: string) => {
+    const n = Number(v.replace(',', '.'))
+    if (v.trim() && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)))
+  }
+  const [typed, setTyped] = useState<string>()
   return (
-    <label className="ctrl">
+    <div className="ctrl">
       <span className="line spread">
         {label}
-        <b>{value}</b>
+        <span className="line range-value">
+          {onReset && (
+            <Icon title={'Usar el valor global: ' + label} onClick={onReset}>
+              <RotateCcw />
+            </Icon>
+          )}
+          <input
+            className="number"
+            inputMode="decimal"
+            aria-label={'Valor de ' + label}
+            value={typed ?? String(value).replace('.', ',')}
+            onChange={(e) => setTyped(e.target.value)}
+            onBlur={() => {
+              if (typed !== undefined) exact(typed)
+              setTyped(undefined)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+          />
+        </span>
       </span>
       <input
         type="range"
+        aria-label={label}
+        step={step}
         value={value}
         min={min}
         max={max}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-    </label>
+    </div>
   )
 }
 export function Color({ label, value, onChange }: Control<string>) {

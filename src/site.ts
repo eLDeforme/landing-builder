@@ -29,7 +29,7 @@ const pin =
 export const siteCss = `${mainCss}\n${widgetCss}`
 /** Solo las fuentes que usa el proyecto. En la vista previa salen del editor; al publicar, de assets/. */
 export const fontCss = (p: Project, preview: boolean) =>
-  reglas(usadas(p.design), (c) => (preview ? c.url : './' + c.archivo))
+  reglas(projectFonts(p), (c) => (preview ? c.url : './' + c.archivo))
 
 function fieldHTML(f: Field) {
   const label = e(f.label) + (f.required ? ' *' : '')
@@ -82,6 +82,56 @@ function contact(p: Project, s: Section) {
     <div class="result" tabindex="-1" hidden><p>${e(f.thanks) || 'Gracias por escribirnos.'}</p></div></div>`
 }
 
+/** Fuentes del diseño global y de las secciones visibles que usan otra. */
+export const projectFonts = (p: Project) =>
+  usadas(
+    p.design.heading,
+    p.design.body,
+    ...p.sections.filter((s) => s.visible).flatMap((s) => [s.style.heading, s.style.body]),
+  )
+type Type = Pick<
+  Project['design'],
+  | 'heading'
+  | 'body'
+  | 'titleScale'
+  | 'textScale'
+  | 'titleTracking'
+  | 'titleLeading'
+  | 'textTracking'
+  | 'textLeading'
+  | 'titleWeight'
+>
+/** Variables CSS de la tipografía. Sirve para el diseño global y para lo que cambie una sección. */
+function typeVars(t: Partial<Type>) {
+  const vars: string[] = []
+  const add = (name: string, value: string | number | undefined) => {
+    if (value !== undefined) vars.push(`--${name}:${value}`)
+  }
+  add('heading', t.heading && fuente(t.heading).css)
+  add('body', t.body && fuente(t.body).css)
+  add('scale', t.titleScale && t.titleScale / 100)
+  add('text-scale', t.textScale && t.textScale / 100)
+  add('title-tracking', t.titleTracking !== undefined ? t.titleTracking / 100 + 'em' : undefined)
+  add('title-leading', t.titleLeading)
+  add('text-tracking', t.textTracking !== undefined ? t.textTracking / 100 + 'em' : undefined)
+  add('text-leading', t.textLeading)
+  // «auto» deja el grosor de la plantilla; en una sección, vuelve a él aunque el global sea otro.
+  add('title-weight', t.titleWeight === 'auto' ? 'initial' : t.titleWeight)
+  return vars.join(';')
+}
+/** Colores propios de una sección. Si solo cambia el fondo, el texto se ajusta para que se lea. */
+function sectionColors({ background, text, title, button }: Section['style']) {
+  const color = text || (background && foreground(background))
+  return [
+    background && `background:${background}`,
+    color && `color:${color}`,
+    title && `--title-color:${title}`,
+    button && `--button:${button};--on-button:${foreground(button)}`,
+  ]
+    .filter(Boolean)
+    .join(';')
+}
+
 export function bodyHTML(p: Project, asset: (src: string) => string = resolvePhoto) {
   const { company: c, design: d } = p
   const visible = p.sections.filter((s) => s.visible)
@@ -90,7 +140,7 @@ export function bodyHTML(p: Project, asset: (src: string) => string = resolvePho
     visible[1]?.kind === 'hero' &&
     ['impact', 'conversion'].includes(p.template)
   const brand = `<div class="brand">${c.logo ? `<img src="${e(asset(c.logo))}" alt="${e(c.name)}">` : (c.symbol ? mountain : '') + e(c.name)}</div>`
-  const vars = `--primary:${d.primary};--on-primary:${foreground(d.primary)};--bg:${d.background};--ink:${d.text};--accent:${d.accent};--on-accent:${foreground(d.accent)};--radius:${d.radius}px;--heading:${fuente(d.heading).css};--body:${fuente(d.body).css};--scale:${d.titleScale / 100};--veil:${d.overlay / 100}`
+  const vars = `--primary:${d.primary};--on-primary:${foreground(d.primary)};--bg:${d.background};--ink:${d.text};--accent:${d.accent};--on-accent:${foreground(d.accent)};--radius:${d.radius}px;${typeVars(d)};--width:${d.width}px;--space:${d.space / 100};--veil:${d.overlay / 100}`
   function block(s: Section) {
     const target = visible.find((x) => x.id === s.link || x.kind === s.link)
     const dest = secureUrl(s.link) || (target ? '#' + target.id : '')
@@ -101,7 +151,7 @@ export function bodyHTML(p: Project, asset: (src: string) => string = resolvePho
       s.bgImage && s.kind !== 'header'
         ? `<div class="backdrop ${s.bgMode}" aria-hidden="true" style="background-image:url(${e(asset(s.bgImage))});opacity:${s.bgOpacity / 100};--tile:${s.bgSize}px"></div>`
         : ''
-    const attrs = `id="${s.id}" data-section="${s.id}" class="block ${s.kind} ${s.bg} ${s.align}${backdrop ? ' has-backdrop' : ''}" style="--pad:${s.spacing}px"`
+    const attrs = `id="${s.id}" data-section="${s.id}" class="block ${s.kind} ${s.bg} ${s.align}${backdrop ? ' has-backdrop' : ''}" style="${[`--pad:${s.spacing}px`, typeVars(s.style), sectionColors(s.style)].filter(Boolean).join(';')}"`
     const image = (loading = 'lazy') =>
       s.image ? `<img class="photo" loading="${loading}" src="${e(asset(s.image))}" alt="${e(s.alt)}">` : ''
     const kicker = s.kicker ? `<div class="kicker">${s.kind === 'hero' ? pin : ''}${e(s.kicker)}</div>` : ''
@@ -156,5 +206,5 @@ export function bodyHTML(p: Project, asset: (src: string) => string = resolvePho
         action
     return `<section ${attrs}>${backdrop}<div class="inner">${inside}</div></section>`
   }
-  return `<div id="site" class="${p.template} ${headerOver ? 'over' : ''} ${d.shadow ? 'shadows' : ''} ${d.animated ? 'animate' : ''}" style="${vars}">${visible.map(block).join('')}${widgetsHTML(p, asset)}</div>`
+  return `<div id="site" class="${p.template} ${headerOver ? 'over' : ''} ${d.shadow ? 'shadows' : ''} ${d.animated ? 'animate' : ''} button-${d.buttonShape} button-${d.buttonStyle} ${d.titleCase === 'uppercase' ? 'title-upper' : ''} ${d.buttonCase === 'uppercase' ? 'button-upper' : ''}" style="${vars}">${visible.map(block).join('')}${widgetsHTML(p, asset)}</div>`
 }
