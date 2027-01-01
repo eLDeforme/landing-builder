@@ -27,7 +27,8 @@ import {
 import { project, slug, type Project } from './model'
 import { firstProject, persist, serializeProject } from './projects'
 import { saveFile } from './desktop'
-import { Company, Design, Sections, Templates } from './Panels'
+import { Company, Sections, Templates } from './Panels'
+import { Design } from './DesignPanel'
 import { Library } from './Library'
 import { FormPanel } from './FormPanel'
 import { SeoPanel, WhatsAppPanel } from './WidgetPanels'
@@ -165,7 +166,10 @@ function Editor({ initial }: { initial: Project }) {
         ? p.sections.find((x) => x.kind === 'form')?.id
         : tab === 'wa'
           ? undefined
-          : p.sections[0]?.id
+          : // En «Diseño» se sigue la sección abierta; sin una, no se mueve la vista al tocar lo global.
+            tab === 'design'
+            ? selected
+            : p.sections[0]?.id
   return (
     <div className={'app' + (theme ? ' dark' : '') + (full ? ' full' : '') + (panel ? ' panel-open' : '')}>
       <header className="topbar">
@@ -271,6 +275,7 @@ function Editor({ initial }: { initial: Project }) {
                 selected={selected}
                 edit={(id) => go('sections', id)}
                 formOpen={() => go('form')}
+                designOpen={(id) => go('design', id)}
                 templatesOpen={templatesOpen}
               />
             ) : (
@@ -279,7 +284,7 @@ function Editor({ initial }: { initial: Project }) {
                 {tab === 'company' ? (
                   <Company {...props} />
                 ) : tab === 'design' ? (
-                  <Design {...props} templatesOpen={templatesOpen} />
+                  <Design {...props} templatesOpen={templatesOpen} selected={selected} select={select} />
                 ) : tab === 'form' ? (
                   <FormPanel {...props} />
                 ) : tab === 'wa' ? (
@@ -293,7 +298,11 @@ function Editor({ initial }: { initial: Project }) {
             )}
           </aside>
         )}
-        <Preview key={p.id} {...{ p, focus, full, setFull, notify }} select={(id) => go('sections', id)} />
+        <Preview
+          key={p.id}
+          {...{ p, focus, full, setFull, notify }}
+          select={(id) => (tab === 'design' && panel ? select(id) : go('sections', id))}
+        />
       </div>
       {dialog && (
         <Modal title={dialogs[dialog]} close={close}>

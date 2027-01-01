@@ -3,6 +3,7 @@ import sans from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.w
 import serif from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url'
 import locales from 'virtual:fuentes-locales'
 import catalogo from './fuentes.json'
+import filtros from './fuentes-filtros.json'
 import lista from './fuentes-recomendadas.json'
 
 export type Cara = { archivo: string; url: string; peso: string }
@@ -16,13 +17,31 @@ export type Fuente = {
   caras: Cara[]
   negrita: boolean
   disponible: boolean
+  /** Lugar entre las más usadas en Google Fonts; 1 es la primera. */
+  lugar: number
+  /** Códigos de `estilos`. */
+  estilo: string
 }
 export const tipos: Record<string, string> = {
   'sans-serif': 'Sin serifa',
   serif: 'Con serifa',
+  slab: 'Serifa gruesa',
   display: 'Títulos y decorativas',
   handwriting: 'Manuscritas',
   monospace: 'Monoespaciadas',
+}
+/** Provienen de las etiquetas de Google Fonts; se asignan en scripts/fuentes.mjs. */
+export const estilos: Record<string, string> = {
+  e: 'Elegante',
+  p: 'Profesional',
+  m: 'Moderna',
+  a: 'Amigable',
+  d: 'Divertida',
+  c: 'Clásica',
+  l: 'Llamativa',
+  h: 'Hecha a mano',
+  t: 'Tecnológica',
+  r: 'De época',
 }
 const alternativa: Record<string, string> = {
   'sans-serif': 'Arial,sans-serif',
@@ -47,6 +66,8 @@ const propia = (
   caras,
   negrita: true,
   disponible: true,
+  lugar: 0,
+  estilo: 'p',
 })
 const propias: Fuente[] = [
   propia('sans', 'DM Sans', 'sans-serif', 'DM', 'DM,Arial,sans-serif', [
@@ -69,11 +90,15 @@ function externa([id, nombre, tipo, pesos]: string[]): Fuente {
     : pesos.split(',').map((peso) => ({ archivo: `${id}-${peso}.woff2`, peso }))
   const disponible = caras.every((c) => !locales || locales[c.archivo])
   const familia = 'F-' + id
+  const [lugar, estilo] = (filtros as unknown as Record<string, [number, string]>)[id] || [9999, '']
   return {
     valor: 'f:' + id,
     nombre,
-    tipo,
+    // Google agrupa las de serifa gruesa con las demás; aquí tienen su propio filtro.
+    tipo: estilo.includes('s') && tipo !== 'monospace' ? 'slab' : tipo,
     familia,
+    lugar,
+    estilo,
     css: (disponible ? familia + ',' : '') + alternativa[tipo],
     caras: disponible ? caras.map((c) => ({ ...c, url: direccion(c.archivo) })) : [],
     negrita: variable ? Number(pesos.split('-')[1]) >= 600 : caras.length > 1,
@@ -81,7 +106,8 @@ function externa([id, nombre, tipo, pesos]: string[]): Fuente {
   }
 }
 const todas = new Map([...propias, ...(catalogo as string[][]).map(externa)].map((f) => [f.valor, f]))
-export const fuentes = [...todas.values()].filter((f) => f.disponible)
+// Los códigos de barras y símbolos no se ofrecen, pero un proyecto que ya los use se sigue viendo.
+export const fuentes = [...todas.values()].filter((f) => f.disponible && !f.estilo.includes('x'))
 export const recomendadas = [...propias, ...lista.map((id) => todas.get('f:' + id)!)].filter(
   (f) => f?.disponible,
 )
@@ -95,8 +121,9 @@ export function fuente(valor: string): Fuente {
     }
   )
 }
-/** Fuentes distintas de un diseño: títulos y textos pueden usar la misma. */
-export const usadas = (d: { heading: string; body: string }) => [...new Set([d.heading, d.body])].map(fuente)
+/** Fuentes sin repetir: títulos y textos pueden usar la misma. */
+export const usadas = (...valores: (string | undefined)[]) =>
+  [...new Set(valores.filter((v): v is string => !!v))].map(fuente)
 
 export const reglas = (lista: Fuente[], ruta: (c: Cara) => string) =>
   lista

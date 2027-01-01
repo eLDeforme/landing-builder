@@ -315,8 +315,8 @@ test('Usa un SVG como fondo, lo limpia y lo publica como vector', async ({ page 
   const backdrop = site(page).locator('.about .backdrop')
   await expect(backdrop).toHaveCSS('background-size', 'cover')
   await page.getByLabel('Ajuste del fondo').selectOption('tile')
-  await page.getByLabel('Tamaño del patrón (px)').fill('80')
-  await page.getByLabel('Opacidad del fondo (%)').fill('40')
+  await page.getByLabel('Tamaño del patrón (px)', { exact: true }).fill('80')
+  await page.getByLabel('Opacidad del fondo (%)', { exact: true }).fill('40')
   await expect(backdrop).toHaveCSS('background-size', '80px auto')
   await expect(backdrop).toHaveCSS('opacity', '0.4')
   const files = await exportZip(page)
@@ -431,17 +431,116 @@ test('Publica una versión para celular de las fotos y reduce las tarjetas', asy
   await expect(page.locator('.photo-upload img').first()).toHaveJSProperty('naturalWidth', 1000)
 })
 
+/** Grupo desplegable del panel «Diseño», por su título exacto. */
+const grupo = (page: Page, titulo: string) =>
+  page
+    .locator('details.group')
+    .filter({ has: page.locator('summary span').getByText(titulo, { exact: true }) })
+
+test('El diseño global llega a toda la página y cada sección puede cambiarlo', async ({ page }) => {
+  await tab(page, 'Diseño')
+  const estilo = (selector: string, prop: string) =>
+    site(page)
+      .locator(selector)
+      .first()
+      .evaluate((el, p) => {
+        const css = el.ownerDocument.defaultView!.getComputedStyle(el)
+        return p === 'fontWeight' || p === 'color' || p === 'backgroundColor'
+          ? css[p]
+          : (parseFloat(css[p as 'letterSpacing']) / parseFloat(css.fontSize)).toFixed(3)
+      }, prop)
+  // Sin tocar nada se conserva el aspecto original.
+  expect(await estilo('.about h2', 'letterSpacing')).toBe('-0.048')
+  expect(await estilo('.about h2', 'lineHeight')).toBe('1.070')
+  expect(await estilo('.about p', 'lineHeight')).toBe('1.500')
+
+  const titulos = grupo(page, 'Títulos')
+  await titulos.locator('summary').click()
+  await titulos.getByLabel('Espacio entre letras de títulos (%)', { exact: true }).fill('10')
+  // También se puede escribir el valor, con coma decimal.
+  const escrito = titulos.getByLabel('Valor de Espacio entre líneas de títulos')
+  await escrito.fill('1,4')
+  await escrito.press('Enter')
+  await grupo(page, 'Textos').locator('summary').click()
+  await grupo(page, 'Textos').getByLabel('Espacio entre líneas de textos', { exact: true }).fill('2')
+  await expect.poll(() => estilo('.about h2', 'letterSpacing')).toBe('0.100')
+  expect(await estilo('.about h2', 'lineHeight')).toBe('1.400')
+  expect(await estilo('.about p', 'lineHeight')).toBe('2.000')
+
+  // Una sección reemplaza solo lo suyo y se abre también con doble clic en la vista previa.
+  const about = grupo(page, 'Experiencia')
+  await about.locator('summary').click()
+  await about.getByLabel('Espacio entre letras de títulos (%)', { exact: true }).fill('20')
+  await about.getByLabel('Hexadecimal de Color de fondo').fill('#102030')
+  await about.getByLabel('Grosor de títulos').selectOption('800')
+  await expect.poll(() => estilo('.about h2', 'letterSpacing')).toBe('0.200')
+  expect(await estilo('.about h2', 'fontWeight')).toBe('800')
+  expect(await estilo('.about', 'backgroundColor')).toBe('rgb(16, 32, 48)')
+  // Con un fondo oscuro el texto pasa a claro sin pedirlo.
+  expect(await estilo('.about p', 'color')).toBe('rgb(255, 255, 255)')
+  expect(await estilo('.hero h1', 'letterSpacing')).toBe('0.094')
+  await expect(about.locator('summary')).toContainText('3 cambios')
+  const files = await exportZip(page)
+  expect(strFromU8(files['public_html/index.html'])).toContain('--title-tracking:0.2em')
+
+  await page.keyboard.press('Escape')
+  await about.getByRole('button', { name: 'Usar el valor global: Espacio entre letras' }).click()
+  await expect.poll(() => estilo('.about h2', 'letterSpacing')).toBe('0.100')
+  await about.getByRole('button', { name: 'Volver todo al diseño global' }).click()
+  await expect.poll(() => estilo('.about', 'backgroundColor')).not.toBe('rgb(16, 32, 48)')
+  // Con «Diseño» abierto, el doble clic en la vista previa abre el diseño de esa sección.
+  await site(page).locator('.hero h1').dblclick()
+  await expect(about).not.toHaveAttribute('open')
+  await expect(page.locator('details.group.section[open]')).toHaveCount(1)
+})
+
+test('Filtra las fuentes por tipo y estilo, las ordena y guarda favoritas', async ({ page }) => {
+  await tab(page, 'Diseño')
+  await grupo(page, 'Títulos').locator('summary').click()
+  await page.getByRole('button', { name: /^Fuente de títulos/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Fuente de títulos' })
+  const total = async () => Number((await modal.getByRole('status').innerText()).replace(/\D/g, ''))
+  const chip = (name: string) => modal.getByRole('button', { name, exact: true })
+  expect(await total()).toBeLessThan(100)
+  await chip('Todas').click()
+  const todas = await total()
+  await chip('Con serifa').click()
+  const serifas = await total()
+  await chip('Elegante').click()
+  const elegantes = await total()
+  expect(serifas).toBeLessThan(todas)
+  expect(elegantes).toBeLessThan(serifas)
+  // La edición portátil solo trae las recomendadas: ahí quedan pocas.
+  expect(elegantes).toBeGreaterThan(1)
+  await modal.getByLabel('Ordenar por').selectOption('nombre')
+  const nombres = await modal
+    .locator('.elegir')
+    .evaluateAll((x) => x.map((b) => b.getAttribute('aria-label')!))
+  expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, 'es')))
+  await modal.getByRole('button', { name: 'Agregar a favoritas: ' + nombres[0], exact: true }).click()
+  await chip('Limpiar filtros').click()
+  await chip('Favoritas').click()
+  expect(await total()).toBe(1)
+  // Las favoritas siguen ahí al volver a abrir el buscador.
+  await chip(nombres[0]).click()
+  await page.getByRole('button', { name: /^Fuente de títulos/ }).click()
+  await chip('Favoritas').click()
+  await expect(chip(nombres[0])).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('Elige fuentes de la biblioteca y publica solo las usadas con su licencia', async ({ page }) => {
   const externas: string[] = []
   page.on('request', (r) => {
     if (/^https:/.test(r.url())) externas.push(r.url())
   })
   await tab(page, 'Diseño')
+  await grupo(page, 'Títulos').locator('summary').click()
   await page.getByRole('button', { name: /^Fuente de títulos/ }).click()
   const modal = page.getByRole('dialog', { name: 'Fuente de títulos' })
   await modal.getByLabel('Buscar por nombre').fill('playfair displ')
   await modal.getByRole('button', { name: 'Playfair Display', exact: true }).click()
   await expect(modal).toBeHidden()
+  await grupo(page, 'Textos').locator('summary').click()
   await page.getByRole('button', { name: /^Fuente de textos/ }).click()
   const textos = page.getByRole('dialog', { name: 'Fuente de textos' })
   // Bebas Neue no tiene negrita: no se ofrece para textos mientras el filtro esté activo.
@@ -497,7 +596,9 @@ test('Abre proyectos con fuentes anteriores o desconocidas', async ({ page }) =>
     buffer: Buffer.from(JSON.stringify(data)),
   })
   await tab(page, 'Diseño')
+  await grupo(page, 'Textos').locator('summary').click()
   await expect(page.getByRole('button', { name: 'Fuente de textos: DM Sans' })).toBeVisible()
+  await grupo(page, 'Títulos').locator('summary').click()
   await expect(page.getByText('no está en esta versión del editor')).toBeVisible()
   await expect(site(page).locator('h1')).toContainText('Patagonia')
 })

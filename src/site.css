@@ -58,13 +58,21 @@ button {
 }
 .inner {
   width: 87%;
-  max-width: 1320px;
+  max-width: var(--width);
   margin: auto;
-  padding-block: min(var(--pad), 7.5vw);
+  padding-block: calc(min(var(--pad), 7.5vw) * var(--space));
 }
 .block {
   position: relative;
   text-align: left;
+  /* Una sección puede cambiar su letra: se aplica aquí y no solo en #site. */
+  font-family: var(--body);
+}
+.block,
+.block p,
+.block a,
+.block summary {
+  letter-spacing: var(--text-tracking);
 }
 .center {
   text-align: center;
@@ -162,9 +170,9 @@ picture {
   justify-content: center;
   gap: 1.5em;
   line-height: 1.2;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-radius: var(--radius);
+  background: var(--button, var(--primary));
+  color: var(--on-button, var(--on-primary));
+  border-radius: var(--button-radius, var(--radius));
   padding: 1.08em 1.5em;
   transition:
     transform 0.2s,
@@ -183,9 +191,9 @@ picture {
   display: none;
 }
 .over .header .action {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--button, rgba(255, 255, 255, 0.08));
   border: 1px solid #ffffffb3;
-  color: white;
+  color: var(--on-button, white);
 }
 .hero {
   isolation: isolate;
@@ -222,16 +230,18 @@ h1,
 h2,
 h3 {
   font-family: var(--heading);
-  font-weight: 500;
-  letter-spacing: -0.048em;
-  line-height: 1.07;
+  font-weight: var(--title-weight, 500);
+  letter-spacing: var(--title-tracking);
+  line-height: var(--title-leading);
+  color: var(--title-color, inherit);
   white-space: pre-line;
   text-wrap: balance;
 }
 h1 {
   font-size: calc(clamp(52px, 7.8vw, 118px) * var(--scale));
-  line-height: 0.99;
-  letter-spacing: -0.054em;
+  /* A gran tamaño las letras necesitan un poco menos de aire que en los demás títulos. */
+  line-height: calc(var(--title-leading) - 0.08);
+  letter-spacing: calc(var(--title-tracking) - 0.006em);
 }
 h2 {
   font-size: calc(clamp(34px, 4.3vw, 65px) * var(--scale));
@@ -255,8 +265,8 @@ h3 {
   width: 1.4em;
 }
 .block p {
-  font-size: clamp(15px, 1.78vw, 23px);
-  line-height: 1.5;
+  font-size: calc(clamp(15px, 1.78vw, 23px) * var(--text-scale));
+  line-height: var(--text-leading);
   margin-top: 1.15em;
   white-space: pre-line;
   max-width: 55ch;
@@ -274,8 +284,8 @@ h3 {
 }
 .hero .action,
 .brand .action {
-  color: var(--on-accent);
-  background: var(--accent);
+  color: var(--on-button, var(--on-accent));
+  background: var(--button, var(--accent));
 }
 .center .kicker {
   justify-content: center;
@@ -317,7 +327,7 @@ article p {
   opacity: 0.85;
 }
 .block article p {
-  font-size: clamp(14px, 1.5vw, 19px);
+  font-size: calc(clamp(14px, 1.5vw, 19px) * var(--text-scale));
   margin-top: 0.65em;
 }
 .about .inner,
@@ -457,18 +467,18 @@ button:disabled {
 }
 .minimal .hero .action,
 .corporate .hero .action {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--button, var(--primary));
+  color: var(--on-button, var(--on-primary));
 }
 .conversion h1,
 .corporate h1 {
-  font-weight: 750;
+  font-weight: var(--title-weight, 750);
 }
 .conversion .hero {
   min-height: 42vw;
 }
 .conversion .hero .action {
-  border-radius: 100px;
+  border-radius: var(--button-radius, 100px);
 }
 .conversion .hero h1 {
   font-size: calc(6.2vw * var(--scale));
@@ -485,6 +495,29 @@ button:disabled {
 }
 .local .hero:after {
   background: rgba(15, 6, 4, calc(var(--veil) + 0.12));
+}
+.button-square {
+  --button-radius: 0px;
+}
+.button-round {
+  --button-radius: 12px;
+}
+.button-pill {
+  --button-radius: 100px;
+}
+/* El contorno toma el color que tendría el relleno; dentro de la sección se mantiene legible. */
+#site.button-outline .action {
+  background: transparent;
+  color: var(--button, currentColor);
+  box-shadow: inset 0 0 0 2px currentColor;
+  border-color: transparent;
+}
+.button-upper .action {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.title-upper :is(h1, h2, h3) {
+  text-transform: uppercase;
 }
 @media (prefers-reduced-motion: no-preference) {
   .animate .action:hover {
@@ -533,7 +566,7 @@ button:disabled {
   }
   .inner {
     width: 89%;
-    padding-block: min(var(--pad), 42px);
+    padding-block: calc(min(var(--pad), 42px) * var(--space));
   }
   .hero {
     min-height: 580px;
@@ -552,7 +585,7 @@ button:disabled {
     font-size: calc(clamp(42px, 11vw, 70px) * var(--scale));
   }
   .hero p {
-    font-size: 17px;
+    font-size: calc(17px * var(--text-scale));
   }
   .hero .inner {
     padding-block: 75px;

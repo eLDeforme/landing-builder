@@ -48,6 +48,26 @@ const image = z
 // Las cuatro originales o una de la biblioteca (src/fuentes.ts).
 const letra = z.string().regex(/^(serif|sans|classic|mono|f:[a-z0-9-]{1,80})$/)
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+// Tipografía: separación en centésimas de la letra e interlineado como múltiplo de su tamaño.
+const separacion = z.number().min(-15).max(50)
+const interlineado = z.number().min(0.7).max(3)
+const grosor = z.enum(['auto', '300', '400', '500', '600', '700', '800'])
+// Ajustes propios de una sección. Lo que no está definido usa el valor global.
+const styleSchema = z.object({
+  background: color.optional(),
+  text: color.optional(),
+  title: color.optional(),
+  button: color.optional(),
+  heading: letra.optional(),
+  body: letra.optional(),
+  titleScale: z.number().min(40).max(200).optional(),
+  textScale: z.number().min(60).max(180).optional(),
+  titleTracking: separacion.optional(),
+  titleLeading: interlineado.optional(),
+  textTracking: separacion.optional(),
+  textLeading: interlineado.optional(),
+  titleWeight: grosor.optional(),
+})
 const itemSchema = z.object({ id, title: str, text: str, image, alt: str })
 const fieldSchema = z.object({
   id,
@@ -82,6 +102,7 @@ const sectionSchema = z.object({
   bgSize: z.number().min(20).max(800).default(160),
   inNav: z.boolean(),
   spacing: z.number().min(0).max(160),
+  style: styleSchema.default({}),
 })
 export const projectSchema = z
   .object({
@@ -115,6 +136,19 @@ export const projectSchema = z
       overlay: z.number().min(5).max(85),
       shadow: z.boolean(),
       animated: z.boolean(),
+      // Los valores por defecto reproducen el aspecto anterior a existir estos ajustes.
+      textScale: z.number().min(60).max(180).default(100),
+      titleTracking: separacion.default(-4.8),
+      titleLeading: interlineado.default(1.07),
+      textTracking: separacion.default(0),
+      textLeading: interlineado.default(1.5),
+      titleWeight: grosor.default('auto'),
+      titleCase: z.enum(['none', 'uppercase']).default('none'),
+      buttonShape: z.enum(['auto', 'square', 'round', 'pill']).default('auto'),
+      buttonStyle: z.enum(['solid', 'outline']).default('solid'),
+      buttonCase: z.enum(['none', 'uppercase']).default('none'),
+      width: z.number().min(720).max(1800).default(1320),
+      space: z.number().min(40).max(200).default(100),
     }),
     sections: z.array(sectionSchema).max(50),
     fields: z.array(fieldSchema).max(40),
@@ -185,6 +219,7 @@ export const projectSchema = z
     }
   })
 export type Project = z.infer<typeof projectSchema>
+export type SectionStyle = z.infer<typeof styleSchema>
 export type Section = z.infer<typeof sectionSchema>
 export type Field = z.infer<typeof fieldSchema>
 export type Item = z.infer<typeof itemSchema>
@@ -230,6 +265,7 @@ export function section(kind: Section['kind'], patch: Partial<Section> = {}): Se
     bgSize: 160,
     inNav: false,
     spacing: 58,
+    style: {},
     ...patch,
   }
 }
@@ -272,6 +308,18 @@ export function project(name = 'Refugio Austral', template: Template = 'impact')
       overlay: 31,
       shadow: false,
       animated: true,
+      textScale: 100,
+      titleTracking: -4.8,
+      titleLeading: 1.07,
+      textTracking: 0,
+      textLeading: 1.5,
+      titleWeight: 'auto',
+      titleCase: 'none',
+      buttonShape: 'auto',
+      buttonStyle: 'solid',
+      buttonCase: 'none',
+      width: 1320,
+      space: 100,
     },
     sections: [
       section('header', { title: '', button: 'Reservar', link: 'form' }),

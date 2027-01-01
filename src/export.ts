@@ -1,7 +1,7 @@
 import { strToU8, zip, type Zippable } from 'fflate'
 import { choiceTypes, contrast, projectSchema, secureUrl, type Project } from './model'
-import { bodyHTML, escape as e, fontCss, resolvePhoto, siteCss } from './site'
-import { licencia, usadas } from './fuentes'
+import { bodyHTML, escape as e, fontCss, projectFonts, resolvePhoto, siteCss } from './site'
+import { licencia } from './fuentes'
 import runtime from './runtime-site.js?raw'
 import widgets from './runtime-widgets.js?raw'
 import privateRules from '../runtime/private/.htaccess?raw'
@@ -69,9 +69,17 @@ export function check(p: Project) {
   if (!p.seo.url) warnings.push('Sin URL pública se omite el mapa del sitio.')
   if (contrast(p.design.background, p.design.text) < 4.5)
     warnings.push('Hay poco contraste entre el fondo y el texto.')
-  for (const f of usadas(p.design))
+  for (const f of projectFonts(p))
     if (!f.disponible)
       warnings.push('La fuente ' + f.nombre + ' no está en esta versión del editor. Se usará una parecida.')
+  for (const s of visible) {
+    const { background, text } = s.style
+    if (
+      text &&
+      contrast(text, background || (s.bg === 'brand' ? p.design.primary : p.design.background)) < 4.5
+    )
+      warnings.push('Hay poco contraste en «' + s.name + '».')
+  }
   if (!form) warnings.push('La página está sin formulario. Se omitirá el componente SMTP.')
   const marketing = marketingSettings(p)
   const providers = {
@@ -290,7 +298,7 @@ ${p.seo.favicon || p.company.logo ? `<link rel="icon" href="${asset(p.seo.favico
     else files['public_html/' + path] = [data, { level: 0 }]
   }
   // La licencia OFL debe acompañar a cada fuente que se distribuye.
-  for (const f of usadas(p.design).filter((x) => x.caras.length)) {
+  for (const f of projectFonts(p).filter((x) => x.caras.length)) {
     for (const c of f.caras) files['public_html/assets/' + c.archivo] = [await bytes(c.url), { level: 0 }]
     put(`public_html/assets/LICENSE-${f.familia}.txt`, await licencia(f))
   }
